@@ -81,8 +81,7 @@ class BlurZoomRenderer(outSurface: Surface, private val width: Int, private val 
 
         oesProgram = buildProgram(
             "attribute vec4 aPos; attribute vec2 aTex; uniform mat4 uSTMatrix; uniform vec2 uOffset; uniform float uZoom; varying vec2 vTex; void main() { gl_Position = aPos; vec2 c = clamp((aTex - 0.5) / uZoom + uOffset, 0.0, 1.0); vTex = (uSTMatrix * vec4(c, 0.0, 1.0)).xy; }",
-            "#extension GL_OES_EGL_image_external : require
-precision mediump float; varying vec2 vTex; uniform samplerExternalOES sTex; uniform float uAlpha; void main() { gl_FragColor = vec4(texture2D(sTex, vTex).rgb, uAlpha); }"
+            "#extension GL_OES_EGL_image_external : require\nprecision mediump float; varying vec2 vTex; uniform samplerExternalOES sTex; uniform float uAlpha; void main() { gl_FragColor = vec4(texture2D(sTex, vTex).rgb, uAlpha); }"
         )
 
         quadProgram = buildProgram(
