@@ -1,7 +1,6 @@
 package com.motionfx.studio
 
 import android.content.ContentValues
-import android.graphics.Bitmap
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -9,19 +8,10 @@ import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.media.MediaMuxer
 import android.net.Uri
-import android.opengl.EGL14
-import android.opengl.EGLConfig
-import android.opengl.EGLContext
-import android.opengl.EGLDisplay
-import android.opengl.EGLSurface
-import android.opengl.GLES11Ext
-import android.opengl.GLES20
-import android.opengl.Matrix
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import android.view.Surface
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.SeekBar
@@ -38,8 +28,6 @@ import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
-import java.nio.FloatBuffer
 import kotlin.math.max
 import kotlin.math.min
 
@@ -88,9 +76,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupUI() {
-        val root = android.widget.ScrollView(this).apply {
-            setBackgroundColor(0xFF0F0F13.toInt())
-        }
+        val root = android.widget.ScrollView(this).apply { setBackgroundColor(0xFF0F0F13.toInt()) }
         val container = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(40, 40, 40, 60)
@@ -110,115 +96,79 @@ class MainActivity : AppCompatActivity() {
             text = "EN / RU"
             setBackgroundColor(0xFF1A1A24.toInt())
             setTextColor(0xFFFFFFFF.toInt())
-            setOnClickListener {
-                isRussian = !isRussian
-                updateTexts()
-            }
+            setOnClickListener { isRussian = !isRussian; updateTexts() }
         }
         header.addView(tvTitle)
         header.addView(btnLang)
         container.addView(header)
 
         videoPreview = VideoView(this).apply {
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, 550).apply {
-                topMargin = 24
-                bottomMargin = 24
-            }
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, 520).apply { topMargin = 20; bottomMargin = 20 }
         }
         container.addView(videoPreview)
 
         btnSelect = Button(this).apply {
             setBackgroundColor(0xFF6C5CE7.toInt())
             setTextColor(0xFFFFFFFF.toInt())
-            setOnClickListener {
-                if (!isProcessing) pickVideoLauncher.launch("video/*")
-            }
+            setOnClickListener { if (!isProcessing) pickVideoLauncher.launch("video/*") }
         }
         container.addView(btnSelect)
 
-        // Motion Blur
         tvBlurLabel = makeLabel()
         tvBlurVal = makeValue("50%")
         seekBlur = SeekBar(this).apply {
-            max = 90
-            progress = 50
+            max = 90; progress = 50
             setOnSeekBarChangeListener(simpleSeek { tvBlurVal.text = "$it%" })
         }
         container.addView(makeRow(tvBlurLabel, tvBlurVal))
         container.addView(seekBlur)
 
-        // Slow-Mo
         tvSpeedLabel = makeLabel()
-        tvSpeedVal = makeValue("0.5x")
+        tvSpeedVal = makeValue("0.50x")
         seekSpeed = SeekBar(this).apply {
-            max = 75
-            progress = 25 // 0.25 + 0.25 = 0.50x
-            setOnSeekBarChangeListener(simpleSeek {
-                val spd = 0.25f + (it / 100f)
-                tvSpeedVal.text = String.format("%.2fx", spd)
-            })
+            max = 75; progress = 25
+            setOnSeekBarChangeListener(simpleSeek { tvSpeedVal.text = String.format("%.2fx", 0.25f + it / 100f) })
         }
         container.addView(makeRow(tvSpeedLabel, tvSpeedVal))
         container.addView(seekSpeed)
 
-        // FPS Boost
         tvFpsLabel = makeLabel()
         tvFpsVal = makeValue("60 FPS")
         seekFps = SeekBar(this).apply {
-            max = 2
-            progress = 1 // 0=30, 1=60, 2=120
-            setOnSeekBarChangeListener(simpleSeek {
-                val fps = when (it) { 0 -> 30; 1 -> 60; else -> 120 }
-                tvFpsVal.text = "$fps FPS"
-            })
+            max = 2; progress = 1
+            setOnSeekBarChangeListener(simpleSeek { tvFpsVal.text = "${when (it) { 0 -> 30; 1 -> 60; else -> 120 }} FPS" })
         }
         container.addView(makeRow(tvFpsLabel, tvFpsVal))
         container.addView(seekFps)
 
-        // Face Tracking
         switchFace = Switch(this).apply {
-            setTextColor(0xFFFFFFFF.toInt())
-            textSize = 16f
-            setPadding(0, 30, 0, 15)
-            isChecked = true
+            setTextColor(0xFFFFFFFF.toInt()); textSize = 16f; setPadding(0, 28, 0, 14); isChecked = true
         }
         container.addView(switchFace)
 
-        // Zoom
         tvZoomLabel = makeLabel()
         tvZoomVal = makeValue("1.6x")
         seekZoom = SeekBar(this).apply {
-            max = 15
-            progress = 6 // 1.0 + 0.6 = 1.6x
-            setOnSeekBarChangeListener(simpleSeek {
-                val z = 1.0f + (it / 10f)
-                tvZoomVal.text = String.format("%.1fx", z)
-            })
+            max = 15; progress = 6
+            setOnSeekBarChangeListener(simpleSeek { tvZoomVal.text = String.format("%.1fx", 1.0f + it / 10f) })
         }
         container.addView(makeRow(tvZoomLabel, tvZoomVal))
         container.addView(seekZoom)
 
-        // Render Button
         btnRender = Button(this).apply {
-            setBackgroundColor(0xFF00B894.toInt())
-            setTextColor(0xFFFFFFFF.toInt())
-            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 35 }
+            setBackgroundColor(0xFF00B894.toInt()); setTextColor(0xFFFFFFFF.toInt())
+            layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 32 }
             setOnClickListener { startExport() }
         }
         container.addView(btnRender)
 
         progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progress = 0
+            max = 100; progress = 0
             layoutParams = android.widget.LinearLayout.LayoutParams(-1, -2).apply { topMargin = 20 }
         }
         container.addView(progressBar)
 
-        tvStatus = TextView(this).apply {
-            setTextColor(0xFFA29BFE.toInt())
-            textSize = 14f
-            setPadding(0, 16, 0, 0)
-        }
+        tvStatus = TextView(this).apply { setTextColor(0xFFA29BFE.toInt()); textSize = 14f; setPadding(0, 14, 0, 0) }
         container.addView(tvStatus)
 
         root.addView(container)
@@ -226,27 +176,14 @@ class MainActivity : AppCompatActivity() {
         updateTexts()
     }
 
-    private fun makeLabel() = TextView(this).apply {
-        setTextColor(0xFFFFFFFF.toInt())
-        textSize = 15f
+    private fun makeLabel() = TextView(this).apply { setTextColor(0xFFFFFFFF.toInt()); textSize = 15f }
+    private fun makeValue(init: String) = TextView(this).apply { text = init; setTextColor(0xFFA29BFE.toInt()); textSize = 15f }
+    private fun makeRow(l: TextView, r: TextView) = android.widget.LinearLayout(this).apply {
+        orientation = android.widget.LinearLayout.HORIZONTAL; setPadding(0, 22, 0, 6)
+        l.layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f); addView(l); addView(r)
     }
-
-    private fun makeValue(init: String) = TextView(this).apply {
-        text = init
-        setTextColor(0xFFA29BFE.toInt())
-        textSize = 15f
-    }
-
-    private fun makeRow(left: TextView, right: TextView) = android.widget.LinearLayout(this).apply {
-        orientation = android.widget.LinearLayout.HORIZONTAL
-        setPadding(0, 24, 0, 8)
-        left.layoutParams = android.widget.LinearLayout.LayoutParams(0, -2, 1f)
-        addView(left)
-        addView(right)
-    }
-
-    private fun simpleSeek(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
-        override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) = onChange(p)
+    private fun simpleSeek(fn: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(s: SeekBar?, p: Int, f: Boolean) = fn(p)
         override fun onStartTrackingTouch(s: SeekBar?) {}
         override fun onStopTrackingTouch(s: SeekBar?) {}
     }
@@ -262,8 +199,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startExport() {
-        val uri = selectedVideoUri
-        if (uri == null) {
+        val uri = selectedVideoUri ?: run {
             Toast.makeText(this, if (isRussian) "Сначала выберите видео" else "Select a video first", Toast.LENGTH_SHORT).show()
             return
         }
@@ -284,15 +220,13 @@ class MainActivity : AppCompatActivity() {
                 processVideoPipeline(uri, outFile, blurStrength, speed, targetFps, trackFace, zoomFactor)
                 saveToGallery(outFile)
                 outFile.delete()
-
                 runOnUiThread {
                     progressBar.progress = 100
-                    tvStatus.text = if (isRussian) "Готово! Видео со звуком и эффектами сохранено в Галерею." else "Done! Video with audio & FX saved to Gallery."
+                    tvStatus.text = if (isRussian) "Готово! Видео со звуком и эффектами сохранено в Галерею." else "Done! Video saved to Gallery."
                     btnRender.isEnabled = true
                     isProcessing = false
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
                 runOnUiThread {
                     tvStatus.text = "Error: ${e.localizedMessage}"
                     btnRender.isEnabled = true
@@ -303,190 +237,171 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun processVideoPipeline(
-        inputUri: Uri,
-        outputFile: File,
-        blurStrength: Float,
-        speed: Float,
-        targetFps: Int,
-        trackFace: Boolean,
-        zoomFactor: Float
+        inputUri: Uri, outputFile: File, blurStrength: Float, speed: Float, targetFps: Int, trackFace: Boolean, zoomFactor: Float
     ) {
-        updateStatus(if (isRussian) "Анализ видео и поиск лица..." else "Analyzing video & detecting face...", 5)
-
-        val retriever = MediaMetadataRetriever()
-        retriever.setDataSource(this, inputUri)
+        updateStatus(if (isRussian) "Поиск лица..." else "Detecting face...", 5)
+        val retriever = MediaMetadataRetriever().apply { setDataSource(this@MainActivity, inputUri) }
         val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 3000L
         val rawW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 720
         val rawH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 1280
-        val rotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        val rot = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        val outW = ((if (rot == 90 || rot == 270) rawH else rawW) / 2) * 2
+        val outH = ((if (rot == 90 || rot == 270) rawW else rawH) / 2) * 2
 
-        val width = if (rotation == 90 || rotation == 270) rawH else rawW
-        val height = if (rotation == 90 || rotation == 270) rawW else rawH
-        // Ensure even dimensions for H.264 encoder
-        val outW = (width / 2) * 2
-        val outH = (height / 2) * 2
-
-        // 1. Pre-scan face positions using ML Kit
         val facePoints = mutableListOf<Pair<Float, Float>>()
         val sampleStepMs = 250L
         val steps = max(1, (durationMs / sampleStepMs).toInt())
 
         if (trackFace) {
-            val opts = FaceDetectorOptions.Builder()
-                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
-                .build()
-            val detector = FaceDetection.getClient(opts)
-
-            var lastX = 0.5f
-            var lastY = 0.4f
+            val detector = FaceDetection.getClient(FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST).build())
+            var lx = 0.5f; var ly = 0.4f
             for (i in 0..steps) {
-                val timeUs = min(durationMs * 1000L, i * sampleStepMs * 1000L)
-                val bmp = retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                val bmp = retriever.getFrameAtTime(min(durationMs * 1000L, i * sampleStepMs * 1000L), MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
                 if (bmp != null) {
                     try {
-                        val img = InputImage.fromBitmap(bmp, 0)
-                        val faces = Tasks.await(detector.process(img))
+                        val faces = Tasks.await(detector.process(InputImage.fromBitmap(bmp, 0)))
                         if (faces.isNotEmpty()) {
-                            val box = faces[0].boundingBox
-                            lastX = box.centerX().toFloat() / bmp.width.toFloat()
-                            lastY = box.centerY().toFloat() / bmp.height.toFloat()
+                            lx = faces[0].boundingBox.centerX().toFloat() / bmp.width
+                            ly = faces[0].boundingBox.centerY().toFloat() / bmp.height
                         }
                     } catch (_: Exception) {}
                     bmp.recycle()
                 }
-                facePoints.add(Pair(lastX, lastY))
-                val pct = 5 + ((i.toFloat() / steps) * 20).toInt()
-                updateStatus(if (isRussian) "Трекинг лица: $pct%" else "Face tracking: $pct%", pct)
+                facePoints.add(Pair(lx, ly))
+                updateStatus(if (isRussian) "Трекинг лица: ${5 + (i * 20 / steps)}%" else "Face tracking...", 5 + (i * 20 / steps))
             }
             detector.close()
         }
 
-        // 2. Setup MediaExtractor for Video + Audio
-        val videoExtractor = MediaExtractor()
-        videoExtractor.setDataSource(this, inputUri, null)
-        var videoTrackIndex = -1
-        var audioTrackIndex = -1
-        var inputVideoFormat: MediaFormat? = null
-        var inputAudioFormat: MediaFormat? = null
-
-        for (i in 0 until videoExtractor.trackCount) {
-            val fmt = videoExtractor.getTrackFormat(i)
-            val mime = fmt.getString(MediaFormat.KEY_MIME) ?: ""
-            if (mime.startsWith("video/") && videoTrackIndex == -1) {
-                videoTrackIndex = i
-                inputVideoFormat = fmt
-            } else if (mime.startsWith("audio/") && audioTrackIndex == -1) {
-                audioTrackIndex = i
-                inputAudioFormat = fmt
-            }
+        val vExt = MediaExtractor().apply { setDataSource(this@MainActivity, inputUri, null) }
+        var vTrack = -1; var aTrack = -1; var vFmt: MediaFormat? = null; var aFmt: MediaFormat? = null
+        for (i in 0 until vExt.trackCount) {
+            val f = vExt.getTrackFormat(i)
+            val m = f.getString(MediaFormat.KEY_MIME) ?: ""
+            if (m.startsWith("video/") && vTrack == -1) { vTrack = i; vFmt = f }
+            else if (m.startsWith("audio/") && aTrack == -1) { aTrack = i; aFmt = f }
         }
+        vExt.selectTrack(vTrack)
 
-        videoExtractor.selectTrack(videoTrackIndex)
-
-        // 3. Setup H.264 Video Encoder
         val encodeFps = min(60, targetFps)
-        val outFormat = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, outW, outH).apply {
+        val outFmt = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, outW, outH).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, 8_000_000)
             setInteger(MediaFormat.KEY_FRAME_RATE, encodeFps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
-
-        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
-        encoder.configure(outFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        val inputSurface = encoder.createInputSurface()
+        val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
+            configure(outFmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        }
+        val glRenderer = BlurZoomRenderer(encoder.createInputSurface(), outW, outH)
         encoder.start()
 
         val muxer = MediaMuxer(outputFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
-        var muxerVideoTrack = -1
-        var muxerAudioTrack = -1
-        var muxerStarted = false
+        var muxV = -1; var muxA = -1; var muxStarted = false
 
-        // Keep original audio track (at 1.0x speed, or trimmed/stretched cleanly)
-        val audioExtractor = MediaExtractor()
-        if (audioTrackIndex != -1 && inputAudioFormat != null) {
-            audioExtractor.setDataSource(this, inputUri, null)
-            audioExtractor.selectTrack(audioTrackIndex)
+        val decoder = MediaCodec.createDecoderByType(vFmt!!.getString(MediaFormat.KEY_MIME)!!).apply {
+            configure(vFmt, glRenderer.decoderSurface, null, 0); start()
         }
 
-        // 4. OpenGL ES Renderer with Motion Blur Accumulation & Smooth Face Camera
-        val glRenderer = BlurZoomRenderer(inputSurface, outW, outH)
-        val decoder = MediaCodec.createDecoderByType(inputVideoFormat!!.getString(MediaFormat.KEY_MIME)!!)
-        decoder.configure(inputVideoFormat, glRenderer.decoderSurface, null, 0)
-        decoder.start()
+        val info = MediaCodec.BufferInfo(); val encInfo = MediaCodec.BufferInfo()
+        var inDone = false; var outDone = false
+        var camX = 0.5f; var camY = 0.4f
+        val frameDurUs = 1_000_000L / encodeFps
+        var nextPtsUs = 0L
 
-        val bufferInfo = MediaCodec.BufferInfo()
-        val encBufferInfo = MediaCodec.BufferInfo()
-        var inputDone = false
-        var outputDone = false
-
-        var camX = 0.5f
-        var camY = 0.4f
-        val frameDurationUs = 1_000_000L / encodeFps
-        var nextOutPtsUs = 0L
-        var lastDecodedPtsUs = -1L
-
-        while (!outputDone) {
-            if (!inputDone) {
-                val inIdx = decoder.dequeueInputBuffer(10_000)
-                if (inIdx >= 0) {
-                    val buf = decoder.getInputBuffer(inIdx)!!
-                    val sampleSize = videoExtractor.readSampleData(buf, 0)
-                    if (sampleSize < 0) {
-                        decoder.queueInputBuffer(inIdx, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        inputDone = true
-                    } else {
-                        val pts = videoExtractor.sampleTime
-                        decoder.queueInputBuffer(inIdx, 0, sampleSize, pts, 0)
-                        videoExtractor.advance()
-                    }
+        while (!outDone) {
+            if (!inDone) {
+                val idx = decoder.dequeueInputBuffer(10_000)
+                if (idx >= 0) {
+                    val sz = vExt.readSampleData(decoder.getInputBuffer(idx)!!, 0)
+                    if (sz < 0) { decoder.queueInputBuffer(idx, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inDone = true }
+                    else { decoder.queueInputBuffer(idx, 0, sz, vExt.sampleTime, 0); vExt.advance() }
                 }
             }
-
-            val outIdx = decoder.dequeueOutputBuffer(bufferInfo, 10_000)
+            val outIdx = decoder.dequeueOutputBuffer(info, 10_000)
             if (outIdx >= 0) {
-                val doRender = bufferInfo.size != 0
-                val srcPtsUs = bufferInfo.presentationTimeUs
-                decoder.releaseOutputBuffer(outIdx, doRender)
-
-                if (doRender) {
+                val render = info.size != 0
+                val srcPts = info.presentationTimeUs
+                decoder.releaseOutputBuffer(outIdx, render)
+                if (render) {
                     glRenderer.awaitNewImage()
-                    val scaledPtsUs = (srcPtsUs / speed).toLong()
-
-                    // Interpolate / duplicate frames for Slow-Mo & FPS boost with Motion Blur blending
-                    if (lastDecodedPtsUs < 0) lastDecodedPtsUs = scaledPtsUs
-                    val stepsToRender = max(1, ((scaledPtsUs - nextOutPtsUs) / frameDurationUs).toInt() + 1)
-                    val clampedSteps = min(stepsToRender, 8)
-
-                    for (s in 0 until clampedSteps) {
-                        val progressRatio = min(1f, srcPtsUs.toFloat() / max(1L, durationMs * 1000L))
-                        val pct = 25 + (progressRatio * 70).toInt()
-                        updateStatus(if (isRussian) "Рендеринг эффектов: $pct%" else "Rendering FX: $pct%", pct)
-
+                    val scaledPts = (srcPts / speed).toLong()
+                    val stepsCnt = min(8, max(1, ((scaledPts - nextPtsUs) / frameDurUs).toInt() + 1))
+                    for (s in 0 until stepsCnt) {
+                        val pct = 25 + (min(1f, srcPts.toFloat() / max(1L, durationMs * 1000L)) * 70).toInt()
+                        updateStatus(if (isRussian) "Рендеринг: $pct%" else "Rendering: $pct%", pct)
                         if (trackFace && facePoints.isNotEmpty()) {
-                            val idx = min(facePoints.size - 1, ((srcPtsUs / 1000L) / sampleStepMs).toInt())
-                            val target = facePoints[idx]
-                            camX += (target.first - camX) * 0.12f
-                            camY += (target.second - camY) * 0.12f
-                        } else {
-                            camX = 0.5f
-                            camY = 0.5f
-                        }
-
+                            val t = facePoints[min(facePoints.size - 1, ((srcPts / 1000L) / sampleStepMs).toInt())]
+                            camX += (t.first - camX) * 0.12f; camY += (t.second - camY) * 0.12f
+                        } else { camX = 0.5f; camY = 0.5f }
                         glRenderer.drawFrame(blurStrength, camX, camY, zoomFactor)
-                        glRenderer.setPresentationTime(nextOutPtsUs * 1000L)
+                        glRenderer.setPresentationTime(nextPtsUs * 1000L)
                         glRenderer.swapBuffers()
-                        nextOutPtsUs += frameDurationUs
-
-                        drainEncoder(encoder, encBufferInfo, muxer, { vt ->
-                            muxerVideoTrack = vt
-                            if (audioTrackIndex != -1 && inputAudioFormat != null && muxerAudioTrack == -1) {
-                                muxerAudioTrack = muxer.addTrack(inputAudioFormat)
-                            }
-                            if (!muxerStarted) {
-                                muxer.start()
-                                muxerStarted = true
-                            }
-                        }, { muxerVideoTrack }, false)
+                        nextPtsUs += frameDurUs
+                        drain(encoder, encInfo, muxer, { vt ->
+                            muxV = vt
+                            if (aTrack != -1 && aFmt != null && muxA == -1) muxA = muxer.addTrack(aFmt)
+                            if (!muxStarted) { muxer.start(); muxStarted = true }
+                        }, { muxV }, false)
                     }
-                    lastDecodedPtsUs = scaled
+                }
+                if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                    encoder.signalEndOfInputStream()
+                    drain(encoder, encInfo, muxer, { vt ->
+                        muxV = vt; if (!muxStarted) { muxer.start(); muxStarted = true }
+                    }, { muxV }, true)
+                    outDone = true
+                }
+            }
+        }
+
+        if (muxStarted && muxA != -1) {
+            val aExt = MediaExtractor().apply { setDataSource(this@MainActivity, inputUri, null); selectTrack(aTrack) }
+            val aBuf = ByteBuffer.allocate(256 * 1024); val aInfo = MediaCodec.BufferInfo()
+            while (true) {
+                val sz = aExt.readSampleData(aBuf, 0)
+                if (sz < 0) break
+                val pts = (aExt.sampleTime / speed).toLong()
+                if (pts > nextPtsUs) break
+                aInfo.set(0, sz, pts, aExt.sampleFlags)
+                muxer.writeSampleData(muxA, aBuf, aInfo)
+                aExt.advance()
+            }
+            aExt.release()
+        }
+
+        decoder.stop(); decoder.release(); encoder.stop(); encoder.release()
+        glRenderer.release(); vExt.release(); retriever.release()
+        if (muxStarted) { muxer.stop(); muxer.release() }
+    }
+
+    private fun drain(enc: MediaCodec, info: MediaCodec.BufferInfo, mux: MediaMuxer, onFmt: (Int) -> Unit, getTrack: () -> Int, eos: Boolean) {
+        while (true) {
+            val st = enc.dequeueOutputBuffer(info, if (eos) 10_000 else 0)
+            if (st == MediaCodec.INFO_TRY_AGAIN_LATER) { if (!eos) break }
+            else if (st == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) onFmt(mux.addTrack(enc.outputFormat))
+            else if (st >= 0) {
+                val buf = enc.getOutputBuffer(st)!!
+                if ((info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) info.size = 0
+                if (info.size != 0 && getTrack() != -1) {
+                    buf.position(info.offset); buf.limit(info.offset + info.size)
+                    mux.writeSampleData(getTrack(), buf, info)
+                }
+                enc.releaseOutputBuffer(st, false)
+                if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break
+            }
+        }
+    }
+
+    private fun saveToGallery(file: File) {
+        val v = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, "MotionFX_${System.currentTimeMillis()}.mp4")
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/MotionFX")
+        }
+        val uri = contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, v) ?: return
+        contentResolver.openOutputStream(uri)?.use { out -> FileInputStream(file).use { it.copyTo(out) } }
+    }
+
+    private fun updateStatus(msg: String, pct: Int) = runOnUiThread { tvStatus.text = msg; progressBar.progress = pct }
+}
